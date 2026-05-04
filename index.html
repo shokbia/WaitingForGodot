@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Waiting for Godot — A Digital Response</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f7f2;
+      --text: #1a1a1a;
+      --muted: #888;
+      --faint: #ccc;
+      --border: #bbb;
+      --stage-line: #c8c2b4;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, 'Times New Roman', serif;
+      min-height: 100vh;
+    }
+
+    /* ── TITLE SCREEN ── */
+    #title-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 3rem 2rem;
+      position: relative;
+      background: var(--bg);
+    }
+    #title-screen h1 {
+      font-size: clamp(22px, 4vw, 36px);
+      font-weight: normal;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.6rem;
+      font-style: italic;
+    }
+    #title-screen .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-family: -apple-system, sans-serif;
+      margin-bottom: 3.5rem;
+    }
+    #title-screen .meta {
+      font-size: 12px;
+      color: #999;
+      font-family: -apple-system, sans-serif;
+      line-height: 2.1;
+      margin-bottom: 4rem;
+      letter-spacing: 0.04em;
+    }
+    #enter-btn {
+      font-family: -apple-system, sans-serif;
+      font-size: 11px;
+      background: transparent;
+      border: 0.5px solid var(--border);
+      border-radius: 3px;
+      color: var(--muted);
+      padding: 10px 32px;
+      cursor: pointer;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: background 0.2s, color 0.2s;
+    }
+    #enter-btn:hover { background: #ece8e0; color: var(--text); }
+    #title-note {
+      position: absolute;
+      bottom: 2rem;
+      font-size: 11px;
+      color: #ccc;
+      font-family: -apple-system, sans-serif;
+      letter-spacing: 0.08em;
+      font-style: italic;
+    }
+
+    /* ── MAIN SCREEN ── */
+    #main-screen {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #f9f7f2 0%, #f0ece1 100%);
+    }
+
+    /* ── TOP BAR ── */
+    #day-counter {
+      position: absolute;
+      top: 18px;
+      left: 2.5rem;
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-family: -apple-system, sans-serif;
+      z-index: 3;
+    }
+    #loop-counter {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-family: -apple-system, sans-serif;
+      white-space: nowrap;
+      z-index: 3;
+    }
+    #clock {
+      position: absolute;
+      top: 18px;
+      right: 2.5rem;
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      font-family: 'Courier New', monospace;
+      z-index: 3;
+    }
+
+    /* ── QUOTE ── */
+    #fragment {
+      position: absolute;
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: clamp(14px, 2.2vw, 17px);
+      font-style: italic;
+      color: #2a2a2a;
+      text-align: center;
+      max-width: 460px;
+      width: 90%;
+      line-height: 1.9;
+      opacity: 0;
+      transition: opacity 1.4s ease;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ── UI BLOCK ── */
+    #stage-ui {
+      position: absolute;
+      top: 26%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.1rem;
+      z-index: 2;
+      width: 100%;
+    }
+    #progress-wrap {
+      width: 220px;
+      height: 1px;
+      background: #ddd;
+    }
+    #progress-bar {
+      height: 1px;
+      width: 0%;
+      background: #888;
+      transition: width 0.22s linear;
+    }
+    #progress-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 7px;
+      letter-spacing: 0.1em;
+      min-height: 14px;
+      font-family: -apple-system, sans-serif;
+    }
+    #btn-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    #wait-btn {
+      font-family: -apple-system, sans-serif;
+      font-size: 13px;
+      background: transparent;
+      border: 0.5px solid var(--border);
+      border-radius: 3px;
+      color: var(--muted);
+      padding: 10px 30px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      letter-spacing: 0.04em;
+    }
+    #wait-btn:hover { background: #ece8e0; color: var(--text); }
+    #wait-btn:disabled { opacity: 0.18; cursor: not-allowed; }
+    #help-btn {
+      font-size: 11px;
+      background: transparent;
+      border: none;
+      color: #aaa;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 2px 4px;
+      font-family: -apple-system, sans-serif;
+    }
+    #sub {
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+      opacity: 0;
+      transition: opacity 1s ease;
+      letter-spacing: 0.06em;
+      text-align: center;
+      max-width: 340px;
+      font-family: -apple-system, sans-serif;
+    }
+    #input-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+    #input-row label {
+      font-size: 10px;
+      color: #bbb;
+      letter-spacing: 0.1em;
+      font-family: -apple-system, sans-serif;
+      text-transform: uppercase;
+    }
+    #msg-input {
+      font-size: 13px;
+      font-family: Georgia, serif;
+      background: transparent;
+      border: none;
+      border-bottom: 0.5px solid #ccc;
+      color: var(--text);
+      padding: 4px 0;
+      width: 200px;
+      text-align: center;
+      outline: none;
+    }
+
+    /* ── STAGE FLOOR ── */
+    #ground-line {
+      position: absolute;
+      bottom: 130px;
+      left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--stage-line) 20%, var(--stage-line) 80%, transparent);
+    }
+
+    /* ── TREE ── */
+    #tree-wrap {
+      position: absolute;
+      bottom: 130px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 200px;
+    }
+
+    /* ── CHARACTERS ── */
+    .character {
+      position: absolute;
+      bottom: 131px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      pointer-events: none;
+    }
+    .char-body { position: relative; width: 28px; }
+    .char-hat {
+      width: 22px; height: 10px;
+      background: #1a1a1a;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+      margin: 0 auto;
+      position: relative;
+    }
+    .char-hat::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: -3px;
+      width: 28px; height: 3px;
+      background: #1a1a1a;
+      border-radius: 1px;
+    }
+    .char-head {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #d4c9b0;
+      border: 1px solid #888;
+      margin: 1px auto 0;
+    }
+    .char-coat {
+      width: 18px; height: 28px;
+      background: #2a2a2a;
+      border-radius: 3px 3px 2px 2px;
+      margin: 2px auto 0;
+    }
+    .char-legs { display: flex; justify-content: center; gap: 3px; margin-top: 1px; }
+    .char-leg  { width: 6px; height: 18px; background: #1a1a1a; border-radius: 0 0 2px 2px; }
+    .char-feet { display: flex; justify-content: center; gap: 3px; }
+    .char-foot { width: 9px; height: 5px; background: #0a0a0a; border-radius: 0 2px 2px 0; }
+    .char-foot:first-child { border-radius: 2px 0 0 2px; }
+    .char-name {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin-top: 4px;
+      font-family: -apple-system, sans-serif;
+      text-transform: uppercase;
+    }
+    .char-walking .char-leg:first-child { animation: leg-l 0.3s infinite alternate; }
+    .char-walking .char-leg:last-child  { animation: leg-r 0.3s infinite alternate; }
+    @keyframes leg-l { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+    @keyframes leg-r { from { transform: rotate(8deg); } to { transform: rotate(-8deg); } }
+    .char-facing-left .char-body { transform: scaleX(-1); }
+
+    /* ── GHOST TEXT ── */
+    #ghost {
+      position: absolute;
+      font-size: 10px;
+      color: #bbb;
+      opacity: 0;
+      transition: opacity 2.4s ease;
+      pointer-events: none;
+      font-family: Georgia, serif;
+      font-style: italic;
+      z-index: 1;
+    }
+
+    /* ── BOTTOM NOTE ── */
+    #bottom {
+      position: absolute;
+      bottom: 1.4rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #bbb;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 2s ease;
+      font-family: -apple-system, sans-serif;
+      font-style: italic;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── TITLE SCREEN ── -->
+<div id="title-screen">
+  <h1>Waiting for Godot</h1>
+  <div class="subtitle">A Digital Response</div>
+  <div class="meta">
+    Bia Shok<br>
+    ENGL 296: Introduction to Dramatic Literature<br>
+    Based on the play by Samuel Beckett (1953)
+  </div>
+  <button id="enter-btn">Enter</button>
+  <div id="title-note">He may not come today either.</div>
+</div>
+
+<!-- ── MAIN SCREEN ── -->
+<div id="main-screen">
+
+  <!-- TOP BAR -->
+  <div id="day-counter">Day 1</div>
+  <div id="loop-counter">loops: 0</div>
+  <div id="clock">00:00:00</div>
+
+  <!-- QUOTE -->
+  <div id="fragment"></div>
+
+  <!-- UI BLOCK -->
+  <div id="stage-ui">
+    <div>
+      <div id="progress-wrap"><div id="progress-bar"></div></div>
+      <div id="progress-label"></div>
+    </div>
+    <div id="btn-row">
+      <button id="wait-btn">Wait for Godot</button>
+      <button id="help-btn">help</button>
+      <div id="sub"></div>
+    </div>
+    <div id="input-row">
+      <label>leave a message for Godot</label>
+      <input id="msg-input" type="text" placeholder="type here…" autocomplete="off" />
+    </div>
+  </div>
+
+  <!-- GROUND LINE -->
+  <div id="ground-line"></div>
+
+  <!-- TREE -->
+  <div id="tree-wrap">
+    <svg viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg" width="120" height="200">
+      <rect x="54" y="100" width="12" height="90" fill="#8b7355" rx="2"/>
+      <line x1="60" y1="100" x2="60" y2="40" stroke="#6b5537" stroke-width="5" stroke-linecap="round"/>
+      <line x1="60" y1="70" x2="25" y2="50" stroke="#6b5537" stroke-width="3" stroke-linecap="round"/>
+      <line x1="60" y1="60" x2="95" y2="40" stroke="#6b5537" stroke-width="3" stroke-linecap="round"/>
+      <line x1="25" y1="50" x2="14" y2="38" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="25" y1="50" x2="30" y2="33" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="95" y1="40" x2="106" y2="28" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="95" y1="40" x2="88" y2="26" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="60" y1="40" x2="52" y2="26" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="60" y1="40" x2="68" y2="24" stroke="#7a6446" stroke-width="2" stroke-linecap="round"/>
+      <line x1="60" y1="40" x2="60" y2="22" stroke="#7a6446" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse id="leaf1" cx="52" cy="24" rx="5" ry="3" fill="#9aaa7a" opacity="0.6" style="transition:opacity 1.8s ease"/>
+      <ellipse id="leaf2" cx="69" cy="22" rx="4" ry="3" fill="#9aaa7a" opacity="0.5" style="transition:opacity 2.4s ease"/>
+      <ellipse id="leaf3" cx="14" cy="36" rx="4" ry="2.5" fill="#9aaa7a" opacity="0.4" style="transition:opacity 1.5s ease"/>
+      <ellipse id="leaf4" cx="107" cy="26" rx="4" ry="2.5" fill="#9aaa7a" opacity="0.45" style="transition:opacity 2.1s ease"/>
+    </svg>
+  </div>
+
+  <!-- CHARACTERS -->
+  <div class="character" id="char-vladimir" style="left:28%">
+    <div class="char-body">
+      <div class="char-hat"></div>
+      <div class="char-head"></div>
+      <div class="char-coat"></div>
+      <div class="char-legs"><div class="char-leg"></div><div class="char-leg"></div></div>
+      <div class="char-feet"><div class="char-foot"></div><div class="char-foot"></div></div>
+    </div>
+    <div class="char-name">Vladimir</div>
+  </div>
+
+  <div class="character" id="char-estragon" style="left:38%">
+    <div class="char-body">
+      <div class="char-hat" style="background:#3a3a3a"></div>
+      <div class="char-head" style="background:#c4b59e"></div>
+      <div class="char-coat" style="background:#3d3530"></div>
+      <div class="char-legs">
+        <div class="char-leg" style="background:#2a2018"></div>
+        <div class="char-leg" style="background:#2a2018"></div>
+      </div>
+      <div class="char-feet">
+        <div class="char-foot" style="background:#111"></div>
+        <div class="char-foot" style="background:#111"></div>
+      </div>
+    </div>
+    <div class="char-name">Estragon</div>
+  </div>
+
+  <div id="ghost"></div>
+  <div id="bottom"></div>
+
+</div>
+
+<script>
+  const corrupt = ['█','▒','░','■','▓','?','#','_','—','~'];
+  const ghostWords = ['...','perhaps','tomorrow','he said','we wait','go on','I can\'t','still','nothing','again','always','never','help','wait'];
+  const fragments = [
+    "We're waiting for Godot.",
+    "Let's go. / We can't. / Why not? / We're waiting for Godot.",
+    "Nothing happens. Nobody comes, nobody goes.",
+    "What do we do now? / Wait. / Yes, but while waiting.",
+    "I don't remember if we were here yesterday.",
+    "He said by the tree. Do you see any others?",
+    "We are not saints, but we have kept our appointment.",
+    "We'll hang ourselves tomorrow. Unless Godot comes. / And if he comes? / We'll be saved.",
+    "Nothing to be done.",
+    "Was I sleeping while the others suffered?",
+    "How time flies when one has fun.",
+    "We came here yesterday. / Ah no, there you're mistaken.",
+    "Nothing to be done.",
+    "We're waiting for Godot.",
+    "Let's go. / We can't. / We're waiting for Godot.",
+  ];
+
+  function corrode(text, level) {
+    if (level <= 0) return text;
+    return text.split('').map(c => {
+      if (c === ' ') return c;
+      return Math.random() < Math.min(level * 0.09, 0.85)
+        ? corrupt[Math.floor(Math.random()*corrupt.length)] : c;
+    }).join('');
+  }
+  function pad(n) { return String(Math.max(0,n)).padStart(2,'0'); }
+
+  let clicks=0, fragIndex=0, days=1, decay=0;
+  let helpClicks=0, transitioning=false;
+  let totalSecs=0, clockDir=1;
+  let stageStarted = false;
+
+  // ── TIME-BASED EROSION ──
+  // Every 30 seconds on stage, decay increments by 1 automatically.
+  // This means just sitting and waiting erodes the page — no clicking required.
+  function applyDecayEffects() {
+    const mainEl = document.getElementById('main-screen');
+
+    // Fade the background very slightly warmer/greyer as decay rises
+    const grey = Math.min(decay * 4, 30);
+    mainEl.style.background = `linear-gradient(to bottom, rgb(${249-grey},${247-grey},${242-grey}) 0%, rgb(${240-grey},${236-grey},${225-grey}) 100%)`;
+
+    // At decay 2+: button starts to feel unstable — slight border fade
+    if (decay >= 2) {
+      btn.style.borderColor = `rgba(187,187,187,${Math.max(0.2, 1 - decay*0.12)})`;
+    }
+
+    // At decay 3+: fragment text color fades toward muted
+    if (decay >= 3) {
+      fragEl.style.color = `rgba(42,42,42,${Math.max(0.35, 1 - decay*0.08)})`;
+    }
+
+    // At decay 4+: the ground line fades
+    if (decay >= 4) {
+      const gl = document.getElementById('ground-line');
+      gl.style.opacity = Math.max(0.2, 1 - (decay-4)*0.15);
+    }
+
+    // At decay 5+: character names start to fade
+    if (decay >= 5) {
+      document.querySelectorAll('.char-name').forEach(n => {
+        n.style.opacity = Math.max(0.1, 1 - (decay-5)*0.2);
+      });
+    }
+
+    // At decay 6+: the UI label fades
+    if (decay >= 6) {
+      const label = document.querySelector('#input-row label');
+      if (label) label.style.opacity = Math.max(0.1, 1 - (decay-6)*0.25);
+    }
+  }
+
+  function tickTimeDecay() {
+    if (!stageStarted) return;
+    decay = Math.min(decay + 1, 10);
+    applyDecayEffects();
+    // Also corrupt the current fragment slightly more
+    if (fragEl.style.opacity > 0 && fragEl.textContent) {
+      const raw = fragEl.textContent.replace(/[""]/g, '');
+      fragEl.textContent = '\u201c' + corrode(raw, 1) + '\u201d';
+    }
+  }
+
+  // Decay ticks every 30 seconds just from being on the page
+  setInterval(tickTimeDecay, 30000);
+
+  const fragEl   = document.getElementById('fragment');
+  const dayEl    = document.getElementById('day-counter');
+  const loopEl   = document.getElementById('loop-counter');
+  const clockEl  = document.getElementById('clock');
+  const btn      = document.getElementById('wait-btn');
+  const helpBtn  = document.getElementById('help-btn');
+  const sub      = document.getElementById('sub');
+  const bottom   = document.getElementById('bottom');
+  const pBar     = document.getElementById('progress-bar');
+  const pLabel   = document.getElementById('progress-label');
+  const inputRow = document.getElementById('input-row');
+  const msgInput = document.getElementById('msg-input');
+  const ghost    = document.getElementById('ghost');
+
+  function showSub(text, dur=3000) {
+    sub.textContent = text;
+    sub.style.opacity = 1;
+    setTimeout(() => { sub.style.opacity = 0; }, dur);
+  }
+
+  function showGhost() {
+    const word = ghostWords[Math.floor(Math.random()*ghostWords.length)];
+    ghost.style.left  = (5 + Math.random()*82)+'%';
+    ghost.style.top   = (10 + Math.random()*60)+'%';
+    ghost.style.fontSize = (9 + Math.random()*5)+'px';
+    ghost.textContent = decay > 3 ? corrode(word, decay-2) : word;
+    ghost.style.opacity = 0;
+    setTimeout(() => { ghost.style.opacity = 0.22 + Math.random()*0.1; }, 80);
+    setTimeout(() => { ghost.style.opacity = 0; }, 3000+Math.random()*1200);
+  }
+
+  function showFragment(text) {
+    fragEl.style.opacity = 0;
+    setTimeout(() => {
+      fragEl.textContent = '\u201c' + corrode(text, decay) + '\u201d';
+      fragEl.style.opacity = 1;
+    }, 850);
+  }
+
+  function runProgress(onDone) {
+    let val = 0;
+    pBar.style.width = '0%';
+    pLabel.textContent = 'waiting...';
+    const ceiling = 82 + Math.random() * 9;
+    let iv = setInterval(() => {
+      val = Math.min(val + Math.random()*11, ceiling);
+      pBar.style.width = val + '%';
+      if (val >= ceiling) {
+        clearInterval(iv);
+        pLabel.textContent = 'almost...';
+        setTimeout(() => {
+          pBar.style.transition = 'none';
+          pBar.style.width = '0%';
+          setTimeout(() => { pBar.style.transition = 'width 0.22s linear'; }, 50);
+          const msgs = ['restarting','not yet','he did not come','—'];
+          pLabel.textContent = msgs[Math.floor(Math.random()*msgs.length)];
+          setTimeout(() => { pLabel.textContent = ''; onDone(); }, 1200);
+        }, 500 + Math.random()*400);
+      }
+    }, 180);
+  }
+
+  // Clock
+  setInterval(() => {
+    if (decay>3 && Math.random()<0.18) clockDir *= -1;
+    totalSecs = Math.max(0, totalSecs+clockDir);
+    if (decay>2 && Math.random()<0.06) totalSecs += Math.floor(Math.random()*7200);
+    if (decay>4 && Math.random()<0.08) totalSecs = Math.floor(Math.random()*86400);
+    const h=Math.floor(totalSecs/3600)%24, m=Math.floor((totalSecs%3600)/60), s=totalSecs%60;
+    let t = pad(h)+':'+pad(m)+':'+pad(s);
+    if (decay>3) t = corrode(t, decay-2);
+    clockEl.textContent = t;
+
+    // Day counter glitching
+    if (decay > 3 && Math.random() < 0.08) {
+      const fakeDay = Math.floor(Math.random() * 99) + 1;
+      dayEl.textContent = decay > 5 ? corrode('Day ' + fakeDay, decay-3) : 'Day ' + fakeDay;
+      setTimeout(() => {
+        dayEl.textContent = decay > 3 ? corrode('Day ' + days, decay-2) : 'Day ' + days;
+      }, 600 + Math.random()*800);
+    }
+
+    // Loop counter glitching
+    if (decay > 4 && Math.random() < 0.06) {
+      const fakeLoops = Math.floor(Math.random() * 999);
+      loopEl.textContent = decay > 6 ? corrode('loops: ' + fakeLoops, decay-3) : 'loops: ' + fakeLoops;
+      setTimeout(() => {
+        loopEl.textContent = decay > 4 ? corrode('loops: ' + loopCount, decay-3) : 'loops: ' + loopCount;
+      }, 500 + Math.random()*700);
+    }
+  }, 1000);
+
+  setInterval(() => { if(decay>1) showGhost(); }, 3500);
+
+  // Leaf fading — each leaf independently breathes
+  const leaves = ['leaf1','leaf2','leaf3','leaf4'].map(id => document.getElementById(id));
+  const leafBase = [0.6, 0.5, 0.4, 0.45];
+  leaves.forEach((leaf, i) => {
+    function breathe() {
+      const target = Math.random() < 0.5 ? 0.04 : leafBase[i];
+      leaf.style.opacity = target;
+      const delay = 1800 + Math.random() * 2000;
+      setTimeout(breathe, delay);
+    }
+    setTimeout(breathe, i * 600);
+  });
+
+  // ── CHARACTER MOVEMENT ──
+  const mainScreen = document.getElementById('main-screen');
+  const vladEl     = document.getElementById('char-vladimir');
+  const estragEl   = document.getElementById('char-estragon');
+
+  const vladGhost  = vladEl.cloneNode(true);
+  const estragGhost = estragEl.cloneNode(true);
+  vladGhost.id     = 'char-vladimir-ghost';
+  estragGhost.id   = 'char-estragon-ghost';
+  mainScreen.appendChild(vladGhost);
+  mainScreen.appendChild(estragGhost);
+
+  const STEP_PX = 3.2;
+  let stageW = window.innerWidth;
+  window.addEventListener('resize', () => { stageW = mainScreen.offsetWidth; });
+
+  let vladX = 0, estX = 0;
+  let loopCount = 0;
+  let prevVladWrapped = -1;
+
+  const keys = {};
+  document.addEventListener('keydown', e => {
+    if (['ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+    keys[e.key] = true;
+  });
+  document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+  function applyCharPos(mainEl, ghostEl, px) {
+    px = ((px % stageW) + stageW) % stageW;
+    mainEl.style.left = px + 'px';
+    ghostEl.style.left = (px < stageW / 2 ? px + stageW : px - stageW) + 'px';
+    return px;
+  }
+
+  function syncClasses(mainEl, ghostEl, walking, facingLeft) {
+    [mainEl, ghostEl].forEach(el => {
+      el.classList.toggle('char-walking', walking);
+      el.classList.toggle('char-facing-left', facingLeft);
+    });
+  }
+
+  let movementStarted = false;
+  function startMovement() {
+    if (movementStarted) return;
+    movementStarted = true;
+    stageW = mainScreen.offsetWidth;
+    vladX = stageW * 0.28;
+    estX  = stageW * 0.38;
+    applyCharPos(vladEl, vladGhost, vladX);
+    applyCharPos(estragEl, estragGhost, estX);
+    prevVladWrapped = vladX;
+  }
+
+  setInterval(() => {
+    let moved = false, goingLeft = false;
+    if (keys['ArrowLeft'])  { vladX -= STEP_PX; estX -= STEP_PX; moved = true; goingLeft = true; }
+    if (keys['ArrowRight']) { vladX += STEP_PX; estX += STEP_PX; moved = true; }
+
+    if (moved) {
+      const newWrapped = ((vladX % stageW) + stageW) % stageW;
+      if (prevVladWrapped >= 0 && Math.abs(newWrapped - prevVladWrapped) > stageW * 0.5) {
+        loopCount++;
+        loopEl.textContent = 'loops: ' + loopCount;
+      }
+      prevVladWrapped = newWrapped;
+    }
+
+    vladX = applyCharPos(vladEl, vladGhost, vladX);
+    estX  = applyCharPos(estragEl, estragGhost, estX);
+    syncClasses(vladEl, vladGhost, moved, goingLeft);
+    syncClasses(estragEl, estragGhost, moved, goingLeft);
+  }, 16);
+
+  // ── ENTER ──
+  document.getElementById('enter-btn').addEventListener('click', () => {
+    document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('main-screen').style.display = 'block';
+    stageStarted = true;
+    requestAnimationFrame(startMovement);
+    setTimeout(() => {
+      showFragment("We're waiting for Godot.");
+      setTimeout(() => { bottom.textContent='he is not coming today'; bottom.style.opacity=1; }, 2500);
+      setTimeout(() => { inputRow.style.opacity=1; }, 5000);
+    }, 1600);
+  });
+
+  // ── WAIT BUTTON ──
+  btn.addEventListener('click', () => {
+    if (transitioning) return;
+    transitioning = true;
+    clicks++;
+    fragIndex = (fragIndex+1) % fragments.length;
+    decay = Math.floor(clicks/5);
+    btn.disabled = true;
+    applyDecayEffects();
+
+    runProgress(() => {
+      showFragment(fragments[fragIndex]);
+      setTimeout(() => { btn.disabled=false; transitioning=false; }, 900);
+    });
+
+    if (clicks%4===0) {
+      days++;
+      dayEl.textContent = decay>3 ? corrode('Day '+days, decay-2) : 'Day '+days;
+      const notes = ['he is not coming today','perhaps tomorrow','he did not come','we wait again','day '+days+'. still.'];
+      bottom.style.opacity=0;
+      setTimeout(() => {
+        bottom.textContent = decay>4 ? corrode(notes[days%notes.length], decay-3) : notes[days%notes.length];
+        bottom.style.opacity=1;
+      }, 1000);
+    }
+
+    const subs = ['nothing happens','still nothing','he did not come','perhaps tomorrow','nothing, as before','we wait','go on','as before'];
+    if (clicks%3===0) showSub(subs[Math.min(Math.floor(clicks/3)-1, subs.length-1)]);
+
+    if (clicks===8)  btn.textContent='Keep waiting';
+    else if (clicks===16) btn.textContent='W\u0332ait again';
+    else if (clicks===26) btn.textContent='S\u0332t\u0332i\u0332l\u0332l\u0332 w\u0332a\u0332i\u0332t\u0332i\u0332n\u0332g\u0332';
+    else if (clicks===38) btn.textContent=corrode('Wait',3);
+    else if (clicks===52) btn.textContent=corrode('Wait',6);
+  });
+
+  // ── HELP ──
+  helpBtn.addEventListener('click', () => {
+    helpClicks++;
+    const r=['help is on the way','please hold','your request has been received','still processing','help is on the way','error: help not found','please wait for Godot',corrode('help is coming',2),'█████'];
+    showSub(r[Math.min(helpClicks-1, r.length-1)], 2800);
+    if (helpClicks>5) helpBtn.textContent = corrode('help', helpClicks-4);
+  });
+
+  // ── MESSAGE INPUT ──
+  msgInput.addEventListener('input', () => {
+    if (decay>=1 && msgInput.value.length>4) {
+      setTimeout(() => {
+        msgInput.value = decay>=2 ? '' : corrode(msgInput.value, 1);
+      }, 700+Math.random()*500);
+    }
+  });
+  msgInput.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const val = msgInput.value.trim();
+    if (!val) return;
+    msgInput.value = '';
+    if (decay===0) {
+      showSub('message sent.', 1800);
+      setTimeout(() => showSub('delivery failed. recipient not found.', 2800), 2200);
+    } else if (decay<3) {
+      showSub('sending...', 1500);
+      setTimeout(() => showSub('failed.', 2000), 1800);
+    } else {
+      showSub(corrode('message failed', decay), 2000);
+    }
+  });
+</script>
+</body>
+</html>
